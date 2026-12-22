@@ -12,8 +12,9 @@ Laravel Nova tool for checking healthy of your Laravel app based on https://gith
 
 ## Requirements
 
-- `php: >=8.0`
-- `laravel/nova: ^4.0`
+- `php: ^8.2`
+- `laravel/framework: ^12.0|^13.0`
+- `laravel/nova: ^5.0`
 
 ## Installation
 
@@ -52,7 +53,7 @@ php artisan vendor:publish --provider="Stepanenko3\NovaHealth\ToolServiceProvide
 
 ## Usage
 
-Click on the `"Health"` menu item in your Nova app to see the tool.
+Click on the `"Nova Health"` menu item in your Nova app to see the tool.
 
 ``` php
 // app/Providers/AppServiceProvider.php
@@ -72,6 +73,14 @@ Health::checks([
         ->failWhenOutdatedPackagesIsHigher(1),
 ]);
 ```
+
+The page shows the latest stored results of `php artisan health:check`
+([schedule it](https://spatie.be/docs/laravel-health/v1/basic-usage/running-the-checks)).
+If nothing has been stored yet, the checks run when you open the page. The refresh button runs them again.
+Runs started from the page store their results but send no notifications.
+
+`OutdatedPackagesCheck` runs `composer outdated --direct` in the project. If `composer` is not on the
+web server's `PATH`, set the binary: `OutdatedPackagesCheck::new()->composerBinary('/usr/local/bin/composer')`.
 
 ## Configuration
 

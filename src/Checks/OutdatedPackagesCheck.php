@@ -11,6 +11,19 @@ class OutdatedPackagesCheck extends Check
 {
     protected int $failWhenOutdatedPackagesIsHigher = 1;
 
+    protected string $composer = 'composer';
+
+    /**
+     * The composer binary, if `composer` is not on the web server's PATH.
+     */
+    public function composerBinary(
+        string $composer,
+    ): self {
+        $this->composer = $composer;
+
+        return $this;
+    }
+
     public function failWhenOutdatedPackagesIsHigher(
         int $failWhenOutdatedPackagesIsHigher,
     ): self {
@@ -21,7 +34,10 @@ class OutdatedPackagesCheck extends Check
 
     public function run(): Result
     {
-        $result = Process::run('composer outdated -D -f json');
+        // Run in the project: a web request's working directory is public/.
+        $result = Process::path(base_path())
+            ->timeout(120)
+            ->run([...explode(' ', $this->composer), 'outdated', '--direct', '--format=json', '--no-interaction']);
 
         if ($result->failed()) {
             throw new RuntimeException('Composer outdated failed: ' . $result->errorOutput());

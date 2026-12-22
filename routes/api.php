@@ -1,17 +1,15 @@
 <?php
 
 use Illuminate\Support\Facades\Route;
-use Spatie\Health\Http\Controllers\HealthCheckJsonResultsController;
+use Stepanenko3\NovaHealth\Http\Controllers\HealthController;
 
 /*
 |--------------------------------------------------------------------------
 | Tool API Routes
 |--------------------------------------------------------------------------
 |
-| Here is where you may register API routes for your tool. These routes
-| are loaded by the ServiceProvider of your tool. They are protected
-| by your tool's "Authorize" middleware by default. Now, go build!
+| Protected by the tool's "Authorize" middleware (the tool's ->canSee()).
 |
 */
 
-Route::get('/', HealthCheckJsonResultsController::class);
+Route::get('/', HealthController::class);
