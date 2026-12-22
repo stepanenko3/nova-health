@@ -4,6 +4,7 @@ namespace Stepanenko3\NovaHealth\Checks;
 
 use Spatie\Health\Checks\Check;
 use Spatie\Health\Checks\Result;
+use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Process;
 use RuntimeException;
 
@@ -35,9 +36,17 @@ class OutdatedPackagesCheck extends Check
     public function run(): Result
     {
         // Run in the project: a web request's working directory is public/.
-        $result = Process::path(base_path())
-            ->timeout(120)
-            ->run([...explode(' ', $this->composer), 'outdated', '--direct', '--format=json', '--no-interaction']);
+        $process = Process::path(base_path())->timeout(120);
+
+        // Composer stops when neither HOME nor COMPOSER_HOME is set, which is common for
+        // PHP-FPM, `php artisan serve` in containers and supervisor workers.
+        if ((string) getenv('COMPOSER_HOME') === '' && (string) getenv('HOME') === '') {
+            File::ensureDirectoryExists($home = storage_path('framework/composer'));
+
+            $process = $process->env(['COMPOSER_HOME' => $home]);
+        }
+
+        $result = $process->run([...explode(' ', $this->composer), 'outdated', '--direct', '--format=json', '--no-interaction']);
 
         if ($result->failed()) {
             throw new RuntimeException('Composer outdated failed: ' . $result->errorOutput());
