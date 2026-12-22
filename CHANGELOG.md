@@ -1,5 +1,11 @@
 # Release Notes
 
+## 2.0.1
+
+- Fixed: `OutdatedPackagesCheck` crashed with "The HOME or COMPOSER_HOME environment variable must be set" where
+  the web server has neither (PHP-FPM pools, `php artisan serve`, supervisor workers). Composer then gets
+  `storage/framework/composer` as its home.
+
 ## 2.0.0 (unreleased)
 
 - Requires PHP 8.2+, Laravel 12 or 13, Nova 5, spatie/laravel-health 1.43+.

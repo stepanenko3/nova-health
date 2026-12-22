@@ -61,6 +61,27 @@ class ChecksTest extends TestCase
         Process::assertRan(fn (PendingProcess $process) => $process->command[0] === 'php' && $process->command[1] === '/usr/bin/composer');
     }
 
+    #[Test]
+    public function outdated_packages_gives_composer_a_home_when_the_server_has_none(): void
+    {
+        Process::fake(['*' => Process::result(json_encode(['installed' => []]))]);
+        $home = getenv('HOME');
+        $composerHome = getenv('COMPOSER_HOME');
+        putenv('HOME');
+        putenv('COMPOSER_HOME');
+
+        try {
+            $result = OutdatedPackagesCheck::new()->run();
+        } finally {
+            putenv($home === false ? 'HOME' : "HOME={$home}");
+            putenv($composerHome === false ? 'COMPOSER_HOME' : "COMPOSER_HOME={$composerHome}");
+        }
+
+        $this->assertSame('ok', $result->status->value);
+        $this->assertDirectoryExists(storage_path('framework/composer'));
+        Process::assertRan(fn (PendingProcess $process) => ($process->environment['COMPOSER_HOME'] ?? null) === storage_path('framework/composer'));
+    }
+
     private function certificateValidForDays(int $days): SslCertificate
     {
         $key = openssl_pkey_new(['private_key_bits' => 2048, 'private_key_type' => OPENSSL_KEYTYPE_RSA]);
