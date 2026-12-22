@@ -13,7 +13,8 @@
                 class="ml-auto shadow-lg bg-white dark:bg-gray-800 cursor-pointer w-8 h-8 flex items-center justify-center rounded-lg hover:opacity-75 transition"
                 :disabled="loading"
                 :loading="loading"
-                @click="refresh"
+                :title="__('Run the checks again')"
+                @click="refresh(true)"
             >
                 <ArrowPathIcon class="w-4 h-4" />
             </div>
@@ -32,10 +33,25 @@
             ></div>
         </div>
 
+        <div
+            v-if="!loading && error"
+            class="p-6 bg-white dark:bg-gray-800 rounded-lg shadow text-red-500"
+        >
+            {{ error }}
+        </div>
+
+        <div
+            v-else-if="!loading && !checks.length"
+            class="p-6 bg-white dark:bg-gray-800 rounded-lg shadow text-gray-500"
+        >
+            {{ __("No health checks are registered. Register them with Spatie\\Health\\Facades\\Health::checks().") }}
+        </div>
+
         <div class="grid md:grid-cols-12 gap-6" v-if="checks.length">
             <div
                 class="md:col-span-4 h-full p-6 flex items-start relative overflow-hidden bg-white dark:bg-gray-800 rounded-lg shadow"
                 v-for="check in checks"
+                :key="check.name"
             >
                 <component
                     width="30"
@@ -95,21 +111,21 @@
                         class="mt-3 grid gap-1 text-gray-400"
                     >
                         <div>
-                            Last minute:
+                            {{ __("Load, last minute") }}:
                             <span class="font-bold text-gray-500">
-                                {{ check.meta.last_minute }}%</span
+                                {{ check.meta.last_minute }}</span
                             >
                         </div>
                         <div>
-                            Last 5 minutes:
+                            {{ __("Load, last 5 minutes") }}:
                             <span class="font-bold text-gray-500">
-                                {{ check.meta.last_5_minutes }}%</span
+                                {{ check.meta.last_5_minutes }}</span
                             >
                         </div>
                         <div>
-                            Last 15 minutes:
+                            {{ __("Load, last 15 minutes") }}:
                             <span class="font-bold text-gray-500">
-                                {{ check.meta.last_15_minutes }}%</span
+                                {{ check.meta.last_15_minutes }}</span
                             >
                         </div>
                     </div>
@@ -123,9 +139,7 @@
                                     {{ table.name }}
                                 </span>
                                 <span>
-                                    used {{ table.actualSize }}
-                                    of
-                                    {{ table.maxSize }}
+                                    {{ table.actualSize }} / {{ table.maxSize }}
                                 </span>
                             </div>
                         </div>
@@ -156,13 +170,7 @@
                                 {{ check.meta.expiration_date }}
                             </span>
                             <span class="font-bold ml-1">
-                                ({{
-                                    Math.abs(
-                                        parseInt(
-                                            check.meta.expiration_date_in_days
-                                        )
-                                    )
-                                }}
+                                ({{ check.meta.expiration_date_in_days }}
                                 {{ __("days") }})
                             </span>
                         </div>
@@ -174,7 +182,7 @@
 </template>
 
 <script setup lang="ts">
-import { defineProps, onMounted, ref } from "vue";
+import { onMounted, ref } from "vue";
 import {
     ArrowPathIcon,
     ArrowRightCircleIcon,
@@ -184,17 +192,10 @@ import {
     XCircleIcon
 } from '@heroicons/vue/16/solid'
 
-defineProps<{
-    card: {
-        title: string;
-        polling?: boolean;
-        refresh?: boolean;
-    };
-}>();
-
 const loading = ref<boolean>(false);
 const checks = ref<any[]>([]);
 const finishedAt = ref<string | null>(null);
+const error = ref<string | null>(null);
 
 type CheckResultTypeMeta = {
     outdated?: {
@@ -219,36 +220,42 @@ type CheckResultType = {
 
 type NovaHealthResponseType = {
     checkResults: CheckResultType[];
-    finishedAt: number;
+    finishedAt: number | null;
 };
 
-async function refresh() {
+function formatDate(timestamp: number | null): string | null {
+    if (!timestamp) {
+        return null;
+    }
+
+    const d = new Date(timestamp * 1000);
+    const pad = (n: number) => ("0" + n).slice(-2);
+
+    return `${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+
+// fresh: run the checks now instead of showing the latest stored results.
+async function refresh(fresh = false) {
+    if (loading.value) {
+        return;
+    }
+
     loading.value = true;
+    error.value = null;
 
-    await fetch("/nova-vendor/stepanenko3/nova-health")
-        .then((res) => res.json())
-        .then((data: NovaHealthResponseType) => {
-            checks.value = data.checkResults;
+    try {
+        const { data } = await Nova.request().get<NovaHealthResponseType>(
+            "/nova-vendor/stepanenko3/nova-health",
+            { params: fresh ? { fresh: 1 } : {} },
+        );
 
-            const d = new Date(data.finishedAt * 1000);
-            const dateString =
-                ("0" + d.getDate()).slice(-2) +
-                "/" +
-                ("0" + (d.getMonth() + 1)).slice(-2) +
-                "/" +
-                d.getFullYear() +
-                " " +
-                ("0" + d.getHours()).slice(-2) +
-                ":" +
-                ("0" + d.getMinutes()).slice(-2);
-
-            finishedAt.value = dateString;
-        })
-        .catch((error) => {
-            console.error("Error fetching health:", error);
-        });
-
-    loading.value = false;
+        checks.value = data.checkResults || [];
+        finishedAt.value = formatDate(data.finishedAt);
+    } catch (e: any) {
+        error.value = e?.response?.data?.message || e?.message || "Error";
+    } finally {
+        loading.value = false;
+    }
 }
 
 onMounted(() => {

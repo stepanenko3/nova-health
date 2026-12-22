@@ -8,21 +8,27 @@
     ],
     "license": "MIT",
     "require": {
-        "php": ">=8.0",
+        "php": "^8.2",
+        "laravel/framework": "^12.0|^13.0",
         "laravel/nova": "^5.0",
-        "spatie/cpu-load-health-check": "^1.0",
-        "spatie/laravel-health": "^1.9",
-        "spatie/ssl-certificate": "^2.6"
+        "spatie/cpu-load-health-check": "^1.0.5",
+        "spatie/laravel-health": "^1.43",
+        "spatie/ssl-certificate": "^2.8"
     },
-    "repositories": [
-        {
+    "repositories": {
+        "nova": {
             "type": "composer",
-            "url": "https://laravelsatis.com"
+            "url": "https://nova.laravel.com"
         }
-    ],
+    },
     "autoload": {
         "psr-4": {
             "Stepanenko3\\NovaHealth\\": "src/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "Stepanenko3\\NovaHealth\\Tests\\": "tests/"
         }
     },
     "extra": {
@@ -38,7 +44,12 @@
     "minimum-stability": "dev",
     "prefer-stable": true,
     "require-dev": {
-        "phpstan/phpstan": "^2.0",
+        "orchestra/testbench": "^10.0|^11.0",
+        "phpstan/phpstan": "^2.1",
+        "phpunit/phpunit": "^11.0|^12.0|^13.0",
         "tightenco/duster": "^3.0"
+    },
+    "scripts": {
+        "test": "phpunit"
     }
 }
